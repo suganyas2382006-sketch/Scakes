@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Siva Cakes — The Art of the Cake</title>
+<title>SIVA CAKES — The Art of the Cake</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -71,8 +71,8 @@ section{position:relative}
 .hero{height:100vh;min-height:620px;overflow:hidden;display:flex;align-items:flex-end;padding:0 5vw 12vh}
 .hero-bg{position:absolute;inset:0;background:var(--bg)}
 .hero-media{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse at 65% 40%,#5a3a2a 0%,#211711 45%,#120D0A 100%)}
-.hero-video{display:block;width:100%;height:100%;object-fit:cover;transform-origin:center}
-.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,13,10,.85) 0%,rgba(18,13,10,.25) 55%,rgba(18,13,10,.55) 100%),linear-gradient(0deg,rgba(18,13,10,.82),transparent 45%);pointer-events:none}
+.hero-video{display:block;width:100%;height:100%;object-fit:cover;transform-origin:center;backface-visibility:hidden;image-rendering:high-quality}
+.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,13,10,.78) 0%,rgba(18,13,10,.15) 55%,rgba(18,13,10,.42) 100%),linear-gradient(0deg,rgba(18,13,10,.76),transparent 42%);pointer-events:none}
 .hero-content{position:relative;z-index:2;max-width:820px}
 .hero-title{font-size:clamp(50px,8.4vw,132px);margin:22px 0 28px;text-transform:uppercase}
 .hero-sub{font-size:clamp(15px,1.3vw,18px);color:var(--muted);letter-spacing:.04em;margin-bottom:44px;max-width:460px}
@@ -152,11 +152,11 @@ footer{background:var(--bg);border-top:1px solid rgba(196,154,85,.18);padding:12
 </head>
 <body>
 
-<div id="loader"><div class="ld-logo">SIVA CAKE</div><div class="ld-line"></div></div>
+<div id="loader"><div class="ld-logo">SIVA CAKES</div><div class="ld-line"></div></div>
 <div id="curtain"></div>
 
 <header id="nav">
-  <a href="#home" class="logo">SIVA CAKE</a>
+  <a href="#home" class="logo">SIVA CAKES</a>
   <ul>
     <li><a href="#home">Home</a></li>
     <li><a href="#collections">Collections</a></li>
@@ -174,7 +174,7 @@ footer{background:var(--bg);border-top:1px solid rgba(196,154,85,.18);padding:12
 <section id="home" class="hero">
   <div class="hero-bg">
     <div class="hero-media">
-      <video class="hero-video" autoplay muted loop playsinline preload="metadata">
+      <video id="heroVideo" class="hero-video" muted loop playsinline preload="auto">
         <source src="Video1.mp4" type="video/mp4">
       </video>
     </div>
@@ -346,6 +346,23 @@ function toast(msg){
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200);
 }
 
+/* ---- hero video playback controller (starts after intro, replays on return) ---- */
+const heroVideo = document.getElementById('heroVideo');
+let introFinished = false;
+
+function playHeroFromStart(){
+  if(!heroVideo || !introFinished) return;
+  heroVideo.muted = true;
+  heroVideo.currentTime = 0;
+  const p = heroVideo.play();
+  if(p && typeof p.catch === 'function') p.catch(() => {});
+}
+
+function pauseHeroVideo(){
+  if(!heroVideo) return;
+  heroVideo.pause();
+}
+
 /* ---- product details (View Collection / Order Now) ---- */
 let currentProduct = 0;
 function setProduct(i){
@@ -385,7 +402,10 @@ function goTo(id){
   gsap.timeline()
     .set('#curtain', { transformOrigin:'bottom' })
     .to('#curtain', { scaleY:1, duration:.55, ease:'power3.inOut' })
-    .add(() => window.scrollTo(0, y))
+    .add(() => {
+      window.scrollTo(0, y);
+      if(id === '#home') playHeroFromStart();
+    })
     .set('#curtain', { transformOrigin:'top' })
     .to('#curtain', { scaleY:0, duration:.7, ease:'power3.inOut', delay:.1 });
 }
@@ -412,6 +432,8 @@ document.getElementById('newsForm').addEventListener('submit', e => {
 
 /* ---- hero entrance (plays after loader) ---- */
 function heroIn(){
+  introFinished = true;
+  playHeroFromStart();
   return gsap.timeline()
     .fromTo('.hero-video', { scale:1.12 }, { scale:1, duration:10, ease:'power2.out' }, 0)
     .from('.hero-eyebrow', { opacity:0, y:20, duration:1, ease:'power3.out' }, .3)
@@ -429,6 +451,34 @@ loaderTl
   .to('#loader', { yPercent:-100, duration:1.1, ease:'power4.inOut', delay:.2,
       onStart: () => heroIn() }, '+=.2')
   .set('#loader', { display:'none' });
+
+/* ---- replay video every time user returns to #home ---- */
+let heroWasOutOfView = false;
+ScrollTrigger.create({
+  trigger: '#home',
+  start: 'top 75%',
+  end: 'bottom 25%',
+  onEnter: () => {
+    if(heroWasOutOfView){
+      heroWasOutOfView = false;
+      playHeroFromStart();
+    }
+  },
+  onEnterBack: () => {
+    if(heroWasOutOfView){
+      heroWasOutOfView = false;
+      playHeroFromStart();
+    }
+  },
+  onLeave: () => {
+    heroWasOutOfView = true;
+    pauseHeroVideo();
+  },
+  onLeaveBack: () => {
+    heroWasOutOfView = true;
+    pauseHeroVideo();
+  }
+});
 
 /* ---- scroll animations ---- */
 ScrollTrigger.create({ start:60, onToggle: s => document.getElementById('nav').classList.toggle('scrolled', s.isActive) });

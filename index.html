@@ -184,9 +184,7 @@ footer{background:var(--lav);border-top:1px solid rgba(184,138,68,.25);padding:1
 <section id="home" class="hero">
   <div class="hero-bg">
     <div class="hero-media">
-      <video id="heroVideo" class="hero-video" muted loop playsinline preload="auto">
-        <source src="Video2.mp4" type="video/mp4">
-      </video>
+      <video id="heroVideo" class="hero-video" muted loop playsinline preload="auto"></video>
     </div>
   </div>
   <div class="hero-content">
@@ -356,12 +354,28 @@ function toast(msg){
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200);
 }
 
-/* ---- hero video playback controller (starts after intro, replays on return) ---- */
+/* ---- hero video playback controller (loads video_base64.txt, starts after intro, replays on return) ---- */
 const heroVideo = document.getElementById('heroVideo');
 let introFinished = false;
+let videoReady = false;
+
+if (heroVideo) {
+  fetch('./video_base64.txt')
+    .then(res => res.text())
+    .then(b64 => {
+      const cleanB64 = b64.trim();
+      heroVideo.src = cleanB64.startsWith('data:')
+        ? cleanB64
+        : `data:video/mp4;base64,${cleanB64}`;
+      heroVideo.load();
+      videoReady = true;
+      if (introFinished) playHeroFromStart();
+    })
+    .catch(err => console.error('Failed to load video_base64.txt:', err));
+}
 
 function playHeroFromStart(){
-  if(!heroVideo || !introFinished) return;
+  if(!heroVideo || !introFinished || !videoReady) return;
   heroVideo.muted = true;
   heroVideo.currentTime = 0;
   const p = heroVideo.play();
